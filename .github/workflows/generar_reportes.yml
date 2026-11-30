@@ -2,17 +2,39 @@ name: Generar reportes semanales del taller
 
 on:
   schedule:
-    # Todos los dias 08:45 UTC = 05:45 hora Argentina (ART, UTC-3 todo el año).
-    # Se pide antes de las 6 porque los cron de Actions arrancan TARDE, nunca
-    # antes, y los slots en hora exacta son los mas congestionados: el 10/8/2026
-    # una corrida salio 2h37m tarde. Apuntando a 05:45 suele quedar cerca de las
-    # 6, que es cuando Victor revisa las cargas del dia anterior.
+    # CINCO horarios por dia, y gana el primero que GitHub largue.
+    #
+    # Por que no alcanza con uno: los cron de Actions arrancan tarde SIEMPRE.
+    # Medido el 25/11/2026 sobre 15 corridas programadas seguidas a las 08:45
+    # UTC, arrancaron entre 6,6 y 11,8 horas tarde: ninguna antes del mediodia
+    # hora Argentina. La idea de tenerlo listo a las 6, que es cuando Victor
+    # revisa las cargas del dia anterior, no se cumplia nunca. Adelantar el
+    # horario solo no sirve, porque el atraso cambia de un dia para el otro;
+    # pidiendo varias veces, el atraso de cada una es independiente y basta con
+    # que UNA salga rapido.
+    #
+    # Correr de mas no rompe nada: cada corrida rehace los cinco archivos y pisa
+    # la anterior.
+    #
+    # OJO: todos los horarios van dentro del MISMO dia UTC. La semana que
+    # reporta el informe sale de la fecha UTC del runner (calcular_fechas), asi
+    # que un cron a las 21:00 UTC del domingo seguiria reportando la semana
+    # vieja aunque en Argentina ya sea de noche del domingo. El mas temprano
+    # arranca a las 00:10 UTC = 21:10 del domingo en Argentina, que ya cuenta
+    # como lunes para el robot.
+    #
+    # Los minutos fuera de la hora en punto son a proposito: los slots en hora
+    # exacta son los mas congestionados.
     #
     # Es diario y no semanal a proposito: GitHub Pages publica el SITIO ENTERO en
     # cada despliegue, asi que un workflow aparte que generara solo el informe
-    # diario borraria los otros dos al publicar. Una sola corrida arma los tres.
+    # diario borraria los otros al publicar. Una sola corrida arma los cinco.
     # El informe semanal no cambia de contenido por correr a diario: siempre
-    # reporta la ultima semana ya cerrada.
+    # reporta la ultima semana ya cerrada, y cambia de semana los lunes.
+    - cron: '10 0 * * *'
+    - cron: '20 2 * * *'
+    - cron: '40 4 * * *'
+    - cron: '50 6 * * *'
     - cron: '45 8 * * *'
   workflow_dispatch: {}  # permite tambien correrlo a mano desde la pestaña "Actions" de GitHub
 
